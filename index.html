@@ -21,7 +21,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
 #q{position:fixed;left:18px;top:calc(62px + env(safe-area-inset-top,0px));background:none;border:0;border-bottom:1px solid #333;color:#fff;font:inherit;width:52%;padding:4px 0;outline:none}#q::placeholder{color:#777}
 #tps{position:fixed;right:18px;top:calc(18px + env(safe-area-inset-top,0px));color:#bbb;font-variant-numeric:tabular-nums}
 #shr{position:fixed;right:18px;top:calc(48px + env(safe-area-inset-top,0px));background:#000;color:#fff;border:1px solid #333;font:600 11px Outfit,system-ui;letter-spacing:.1em;padding:8px 12px;cursor:pointer}
-#leg{position:fixed;left:18px;right:18px;bottom:calc(84px + env(safe-area-inset-bottom,0px));display:flex;gap:14px;font-size:12px;color:#666}#leg b{font-weight:400;cursor:pointer}#leg b.a{color:#fff}
+#leg{position:fixed;z-index:20;left:18px;right:18px;bottom:calc(84px + env(safe-area-inset-bottom,0px));display:flex;gap:14px;font-size:12px;color:#666;pointer-events:auto;touch-action:manipulation;user-select:none;-webkit-user-select:none}#leg b{font-weight:400;cursor:pointer;pointer-events:auto;touch-action:manipulation;-webkit-tap-highlight-color:transparent;padding:8px 0}#leg b.a{color:#fff}
 #st{position:fixed;left:18px;bottom:calc(150px + env(safe-area-inset-bottom,0px));font-size:12px;color:#aaa;transition:opacity 1.5s;pointer-events:none;line-height:1.7}#st i{font-style:normal;color:#666;display:inline-block;width:110px}
 </style>
 </head>
@@ -68,8 +68,8 @@ function frame(ts){
  if(hiW>=0){const p=pj(wal[hiW].p);if(p){const r=12+6*Math.sin(T*6);cx.strokeStyle='#fff';cx.lineWidth=1.5;cx.beginPath();cx.arc(p[0],p[1],r,0,7);cx.stroke();cx.globalAlpha=.4;cx.beginPath();cx.arc(p[0],p[1],r*2.2,0,7);cx.stroke();cx.globalAlpha=1;cx.fillStyle='#fff';cx.font='12px Outfit,system-ui';cx.fillText(hiL,p[0]+r*2.4,p[1]+4)}/* Wallet lookup is not connected to an on-chain address index. */}
  cx.globalCompositeOperation='lighter';cx.lineCap='round';
  const ST={s:[.1,1],u:[.28,1.2],c:[.8,2]};
- for(const ty of ['s','u','c']){cx.strokeStyle='rgba(255,255,255,'+ST[ty][0]*(act==='a'||act===ty?1:.08)+')';cx.lineWidth=ST[ty][1];cx.beginPath();const hd=[];
-  for(const x of txs){if(x.ty!==ty)continue;const h=Math.max(0,Math.min(1,x.in?x.t:1-x.t)),tl=Math.max(0,Math.min(1,x.in?x.t-x.l:1-x.t+x.l));if(h==tl)continue;
+ for(const ty of ['s','u','c']){cx.strokeStyle='rgba(255,255,255,'+ST[ty][0]+')';cx.lineWidth=ST[ty][1];cx.beginPath();const hd=[];
+  for(const x of txs){if(x.ty!==ty)continue;if(act!=='a'&&act!==ty)continue;const h=Math.max(0,Math.min(1,x.in?x.t:1-x.t)),tl=Math.max(0,Math.min(1,x.in?x.t-x.l:1-x.t+x.l));if(h==tl)continue;
    const A=pj(bz(x.a,x.c,x.b,h)),B=pj(bz(x.a,x.c,x.b,tl));if(!A||!B)continue;cx.moveTo(B[0],B[1]);cx.lineTo(A[0],A[1]);if(ty!=='s'&&(act==='a'||act===ty))hd.push(A)}
   cx.stroke();if(hd.length){cx.fillStyle='rgba(255,255,255,'+(ty==='c'?.9:.5)+')';for(const A of hd)cx.fillRect(A[0]-1,A[1]-1,2,2)}}
  for(let i=txs.length-1;i>=0;i--){const x=txs[i];x.t+=x.v;if(x.t>1+x.l){txs.splice(i,1);/* No ambient or fabricated transactions. */}}
@@ -114,7 +114,7 @@ startLive();
 // ---- ui
 setInterval(()=>{const n=performance.now();while(tt.length&&n-tt[0]>30000)tt.shift();$('tps').textContent=(tt.length/30).toFixed(1)+' TPS';$('s1').textContent=$('mode').textContent;$('s2').textContent='block '+$('h').textContent;$('s3').textContent=$('n').textContent+' transactions'},500);
 setTimeout(()=>$('st').style.opacity=0,7000);
-document.querySelectorAll('#leg b').forEach(b=>b.onclick=()=>{act=b.dataset.f;document.querySelectorAll('#leg b').forEach(x=>x.classList.toggle('a',x===b))});
+document.querySelectorAll('#leg b').forEach(b=>{b.setAttribute('role','button');b.setAttribute('tabindex','0');b.setAttribute('aria-pressed',b.dataset.f==='a'?'true':'false');const choose=()=>{act=b.dataset.f;document.querySelectorAll('#leg b').forEach(x=>{const on=x===b;x.classList.toggle('a',on);x.setAttribute('aria-pressed',on?'true':'false')});};b.addEventListener('click',choose);b.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();choose()}})});
 $('q').addEventListener('keydown',e=>{if(e.key!=='Enter')return;const s=e.target.value.trim();if(!s)return;hiW=-1;hiL='';$('mode').textContent='Wallet lookup unavailable in this public view';e.target.blur()});
 $('shr').onclick=async()=>{const o=document.createElement('canvas');o.width=cv.width;o.height=cv.height;const c=o.getContext('2d');c.drawImage(cv,0,0);c.fillStyle='#fff';c.font=(14*D)+'px Outfit,system-ui,sans-serif';
  c.fillText('LIVING MIDNIGHT · block '+$('h').textContent+' · '+$('n').textContent+' transactions',18*D,o.height-18*D);
